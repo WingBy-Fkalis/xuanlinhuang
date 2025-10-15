@@ -2,8 +2,30 @@
 (function () {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) {
-        document.querySelectorAll('video[autoplay]').forEach(v => { v.removeAttribute('autoplay'); v.pause(); });
+        // Honor reduced motion for other videos, but never pause the hero background video
+        document.querySelectorAll('video[autoplay]:not(.hero-video)').forEach(v => { v.removeAttribute('autoplay'); v.pause(); });
     }
+
+    // Ensure the hero background video autoplays and loops without controls/interaction
+    document.addEventListener('DOMContentLoaded', () => {
+        const heroVideo = document.querySelector('.hero-video');
+        if (heroVideo) {
+            heroVideo.muted = true;
+            heroVideo.loop = true;
+            heroVideo.playsInline = true;
+            heroVideo.setAttribute('playsinline', '');
+            heroVideo.setAttribute('webkit-playsinline', '');
+            heroVideo.removeAttribute('controls');
+            // Try to start playback programmatically in case the browser blocked it initially
+            const tryPlay = () => {
+                const p = heroVideo.play();
+                if (p && typeof p.then === 'function') {
+                    p.catch(() => { /* ignore */ });
+                }
+            };
+            tryPlay();
+        }
+    });
 
     // Smooth internal anchor scroll
     document.addEventListener('click', e => {
